@@ -1,6 +1,6 @@
 
 const AUTH_CONFIG = {
-  adminHash: "0b4a4ed19f1f905520da34642869aa96931b5aa33d8ead25a23ea747818fd6aa",
+  adminHash: "0293b38f7d52108fcaa982a80237eef3a0e72ffa074e47cecefad38d8c37cc91",
   userHash:  "831c237928e6212bedaa4451a514ace3174562f6761f6a157a2fe5082b36e2fb", 
   hmacSecret: "CHANGE_ME_SECRET_please_long_random_string", 
   tokenTTLSeconds: 60*60*8, // 8 小時

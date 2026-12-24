@@ -1,126 +1,50 @@
-
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>入口｜角色登入與系統導覽</title>
-  <link rel="stylesheet" href="style.css"/>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1117">
+<title>益福汽車｜管理系統</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="card">
-    <div class="header">
-      <div class="h1">益福入口 Portal</div>
-      <div id="statusBadge" class="badge">未登入</div>
-    </div>
-    <div class="body">
-      <div class="panel">
-        <h2>登入(密碼幫你們紀錄完了直接點)</h2>
-        <div class="row">
-          <label class="label">選擇身分</label>
-          <select id="role" class="select">
-            <option value="user">一般使用者</option>
-            <option value="admin">管理員</option>
-          </select>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <label class="label">密碼</label>
-          <input id="pwd" type="password" class="input" placeholder="點一下點儲存的密碼"/>
-        </div>
-        <div class="row" style="margin-top:14px">
-          <button id="btnLogin" class="btn btn-accent">登入</button>
-          <button id="btnLogout" class="btn">登出</button>
-        </div>
-        <hr/>
-        <div class="notice">
-         有問題找我</span>
-        </div>
+<main class="shell">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">Y<span>F</span></span><div><strong>益福汽車</strong><small>YIFU AUTOMOTIVE</small></div></div>
+    <div class="status" id="statusBadge" role="status"><i></i><span>未登入</span></div>
+  </header>
+  <section class="portal">
+    <div class="intro">
+      <div class="stripe" aria-hidden="true"></div>
+      <div class="intro-content">
+        <div class="eyebrow">YIFU / MANAGEMENT</div>
+        <h1>益福汽車<br>管理系統<span>.</span></h1>
+        <p>登入後即可進入內部管理平台。</p>
+        <div class="speedlines" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
       </div>
-
-      <div class="panel">
-        <h2>要前往哪個網頁？</h2>
-        <div class="grid">
-          <div class="tile" id="gotoYifu">
-            <h3>益福汽車管理系統</h3>
-            <p>進去不要點登出裡面密碼都不一樣(點進去轉圈圈就是我沒開伺服器直接跟我說)。</p>
-          </div>
-          <div class="tile" id="gotoSalary">
-            <h3>薪資計算</h3>
-            <p>。</p>
-          </div>
-        </div>
-        <div style="margin-top:12px" class="notice">
-        有問體找我!!!
-        </div>
+      <div class="intro-bottom"><span class="mini-mark">YF</span><span>企業內部使用</span></div>
+    </div>
+    <section class="login" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">歡迎回來</h2>
+      <p class="hint">請選擇身分並輸入登入密碼。</p>
+      <form id="loginForm">
+        <label for="role">登入身分</label>
+        <select id="role" name="role"><option value="user">一般使用者</option><option value="admin">管理員</option></select>
+        <label for="pwd">密碼</label>
+        <div class="password"><input id="pwd" name="password" type="password" placeholder="請輸入密碼" autocomplete="current-password" required><button id="togglePwd" type="button" aria-pressed="false">顯示</button></div>
+        <button class="primary" id="btnLogin" type="submit">登入 <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+      <div class="entry">
+        <button class="enter" id="gotoYifu" type="button" disabled><span><small>系統入口</small><strong>益福汽車管理系統</strong></span><span class="arrow" aria-hidden="true">↗</span></button>
+        <p class="entry-hint" id="entryHint">登入後開啟系統（新分頁）</p>
       </div>
-    </div>
-    <div class="footer">
-    
-    </div>
-  </div>
-  <script src="auth.js"></script>
-  <script>
-    const YIFU_TARGET = 'http://yifucar.ddns.net:3000';
-    const SALARY_TARGET = 'http://yifucar.ddns.net:3001';
-    const statusBadge = document.getElementById('statusBadge');
-    const roleSel = document.getElementById('role');
-    const pwd = document.getElementById('pwd');
-    const btnLogin = document.getElementById('btnLogin');
-    const btnLogout = document.getElementById('btnLogout');
-    const gotoYifu = document.getElementById('gotoYifu');
-
-    async function refreshStatus(){
-      const cur = await Auth.getCurrent();
-      if(cur.ok){
-        statusBadge.textContent = `已登入：${cur.role==='admin'?'管理員':'一般使用者'}`;
-        statusBadge.className = 'badge';
-      }else{
-        statusBadge.textContent = '未登入';
-        statusBadge.className = 'badge';
-      }
-    }
-    btnLogin.addEventListener('click', async ()=>{
-      const role = roleSel.value;
-      const res = await Auth.loginWithPassword(role, pwd.value);
-      if(!res.ok){
-        alert(res.message || '登入失敗');
-        return;
-      }
-      pwd.value = '';
-      await refreshStatus();
-      alert('登入成功！');
-    });
-    btnLogout.addEventListener('click', ()=>{
-      Auth.logout();
-      refreshStatus();
-      alert('已登出');
-    });
-    gotoYifu.addEventListener('click', async ()=>{
-      const ok = await Auth.requireSignedInOrRedirect();
-      if(!ok) return;
-      const cur = await Auth.getCurrent();
-      const url = `${YIFU_TARGET}/sso/consume?jwt=${encodeURIComponent(cur.token)}&redirect=/`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    });
-
-    refreshStatus();
-  </script>
-
-    <script>
-    (function(){
-      const gotoSalary = document.getElementById('gotoSalary');
-      if(!gotoSalary) return;
-      gotoSalary.addEventListener('click', async ()=>{
-        const cur2 = await (window.Auth && Auth.getCurrent ? Auth.getCurrent() : Promise.resolve({ok:false}));
-        if(!cur2.ok || cur2.role!=='admin'){
-          window.open('https://www.gxgif.com/pic/kb/202328205818.gif', '_blank', 'noopener,noreferrer');
-          return;
-        }
-        const url2 = `${SALARY_TARGET}/sso/consume?jwt=${encodeURIComponent(cur2.token)}&redirect=/`;
-        window.open(url2, '_blank', 'noopener,noreferrer');
-      });
-    })();
-    </script>
-    
+      <button class="logout" id="btnLogout" type="button" hidden>登出入口</button>
+    </section>
+  </section>
+  <footer><span>益福汽車 · 內部管理平台</span><span>若無法連線，請聯絡管理員。</span></footer>
+</main>
+<script src="auth.js"></script>
+<script src="portal.js"></script>
 </body>
 </html>
