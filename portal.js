@@ -1,4 +1,5 @@
 'use strict';
+(()=>{
 const YIFU_TARGET='http://yifucar.ddns.net:3000';
 const $=id=>document.getElementById(id);
 const form=$('loginForm'), role=$('role'), pwd=$('pwd'), login=$('btnLogin'), logout=$('btnLogout'), entry=$('gotoYifu'), badge=$('statusBadge'), msg=$('message'), toggle=$('togglePwd');
@@ -11,3 +12,5 @@ form.addEventListener('submit',async e=>{e.preventDefault();login.disabled=true;
 logout.addEventListener('click',()=>{Auth.logout();showState({ok:false});message('已登出入口。');role.focus();});
 entry.addEventListener('click',()=>{if(!current.ok)return;const url=YIFU_TARGET+'/sso/consume?jwt='+encodeURIComponent(current.token)+'&redirect=/';window.open(url,'_blank','noopener,noreferrer');});
 window.addEventListener('focus',refresh);setInterval(refresh,60000);refresh();
+
+})();
