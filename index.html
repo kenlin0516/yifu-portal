@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1117">
@@ -44,13 +45,15 @@
       <button class="logout" id="btnLogout" type="button" hidden>登出入口</button>
       <section id="portalAccountsEditor" class="accounts-editor" aria-labelledby="portalAccountsHeading" hidden>
         <h2 id="portalAccountsHeading" tabindex="-1">管理登入身分</h2>
-        <p>只編輯公開選單。帳號須已在管理站建立，下載後請手動將同一份檔案放到管理站與 GitHub Pages。</p>
+        <p>只編輯公開選單。新增身分前，請在管理站建立數字帳號並勾選共用入口。發布只會更新 GitHub 的選單檔。</p>
         <div id="portalAccountRows"></div>
         <div class="accounts-editor-actions">
           <button type="button" id="addPortalAccount">新增身分</button>
+          <button type="button" id="openPortalPublish">儲存並發布</button>
           <button type="button" id="downloadPortalAccounts">下載 JSON</button>
         </div>
         <p id="portalAccountsError" class="accounts-editor-error" role="status" hidden></p>
+        <p id="portalPublishResult" class="portal-publish-result" role="status" hidden></p>
         <div class="accounts-editor-preview">
           <h3>下拉選單預覽</h3>
           <ol id="portalAccountsPreview"></ol>
@@ -60,6 +63,18 @@
   </section>
   <footer><span>益福汽車 · 內部管理平台</span><span>若無法連線，請聯絡管理員。</span></footer>
 </main>
+<dialog id="portalPublishDialog" class="portal-publish-dialog" aria-labelledby="portalPublishHeading">
+  <h2 id="portalPublishHeading">發布登入身分選單</h2>
+  <p>更新 kenlin0516/yifu-portal 的 main 分支，只修改 portal-accounts.json。</p>
+  <label for="portalGithubToken">GitHub 細粒度存取權杖</label>
+  <input id="portalGithubToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"/>
+  <p>請使用只選取此儲存庫、Contents 讀寫權限的權杖。請勿分享權杖。此欄位在發布時會清空。</p>
+  <div class="accounts-editor-actions">
+    <button type="button" id="confirmPortalPublish">確認發布</button>
+    <button type="button" id="cancelPortalPublish">取消</button>
+  </div>
+  <p id="portalPublishDialogStatus" class="accounts-editor-error" role="status" hidden></p>
+</dialog>
 <script src="auth.js"></script>
 <script src="portal-accounts-editor.js"></script>
 <script src="portal.js"></script>

@@ -4,6 +4,15 @@ function initPortalAccountsEditor(initial){
   const $=id=>document.getElementById(id);
   const trigger=$('managePortalAccounts'), panel=$('portalAccountsEditor'), rows=$('portalAccountRows');
   const preview=$('portalAccountsPreview'), message=$('portalAccountsError'), download=$('downloadPortalAccounts');
+  const openPublish=$('openPortalPublish'), dialog=$('portalPublishDialog'), tokenField=$('portalGithubToken');
+  const confirmPublish=$('confirmPortalPublish'), cancelPublish=$('cancelPortalPublish');
+  const dialogStatus=$('portalPublishDialogStatus'), publishResult=$('portalPublishResult');
+  const githubFile='https://api.github.com/repos/kenlin0516/yifu-portal/contents/portal-accounts.json';
+  const githubBranch='main';
+  const trustedPage=location.origin==='https://kenlin0516.github.io' &&
+    (location.pathname==='/yifu-portal' || location.pathname.startsWith('/yifu-portal/')) &&
+    window.isSecureContext;
+  let publication=null;
   const adminLabel='管理員';
   const order=entries=>entries.slice().sort((a,b)=>Number(a.id)-Number(b.id));
   let committed=initial;
@@ -32,6 +41,7 @@ function initPortalAccountsEditor(initial){
     message.textContent=error || '';
     message.hidden=!error;
     download.disabled=Boolean(error);
+    openPublish.disabled=Boolean(error)||Boolean(publication);
     preview.replaceChildren();
     if (error) return;
     if (!entries.length) {
@@ -111,6 +121,142 @@ function initPortalAccountsEditor(initial){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
 
+  function feedback(target,text=''){
+    target.textContent=text;
+    target.hidden=!text;
+  }
+
+  function closePublish(){
+    tokenField.value='';
+    feedback(dialogStatus);
+    if(dialog.open) dialog.close();
+  }
+
+  function canonical(entries){
+    if (!Array.isArray(entries) || entries.some(row=>typeof row?.id!=='string' ||
+        !/^[1-9][0-9]{0,14}$/.test(row.id) || typeof row.label!=='string') ||
+        new Set(entries.map(row=>row.id)).size!==entries.length) {
+      throw new Error('GitHub 上的清單格式無法辨識，請先確認檔案內容。');
+    }
+    return JSON.stringify(order(entries).map(({id,label})=>({id,label})));
+  }
+
+  function githubError(status){
+    if (status===401) return 'GitHub 權杖無效或已過期。';
+    if (status===403 || status===429) return 'GitHub 拒絕操作。請確認儲存庫 Contents 讀寫權限、分支規則或請求限制。';
+    if (status===404) return '找不到 main 分支的清單。請先上傳完整入口檔案，並確認權杖可讀取此儲存庫。';
+    if (status===409 || status===422) return 'GitHub 未接受更新。清單可能已變更，請先下載草稿，再重新整理後重試。';
+    return 'GitHub 暫時無法處理更新，請稍後再試。';
+  }
+
+  async function githubRequest(url,options){
+    const response=await fetch(url,options);
+    if (!response.ok) throw new Error(githubError(response.status));
+    return response.json();
+  }
+
+  function encodeContent(value){
+    const bytes=new TextEncoder().encode(value);
+    return btoa(Array.from(bytes,byte=>String.fromCharCode(byte)).join(''));
+  }
+
+  function parseGitHubFile(item){
+    if (item?.type!=='file' || item.path!=='portal-accounts.json' || item.encoding!=='base64' ||
+        !/^[a-f0-9]{40,64}$/i.test(item.sha||'') || typeof item.content!=='string') {
+      throw new Error('GitHub 回傳的清單版本無法辨識。');
+    }
+    const bytes=Uint8Array.from(atob(item.content),character=>character.charCodeAt(0));
+    const entries=JSON.parse(new TextDecoder().decode(bytes));
+    canonical(entries);
+    return entries;
+  }
+
+  openPublish.onclick=()=>{
+    if (!administrator || publication || !validate().entries) return;
+    if (!trustedPage) {
+      feedback(publishResult,'請從正式 HTTPS GitHub Pages 入口開啟此功能。');
+      return;
+    }
+    tokenField.value='';
+    feedback(dialogStatus);
+    dialog.showModal();
+    tokenField.focus();
+  };
+
+  cancelPublish.onclick=()=>{
+    if (!publication) closePublish();
+  };
+  dialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    if (!publication) closePublish();
+  });
+  tokenField.onkeydown=event=>{
+    if (event.key==='Enter') {
+      event.preventDefault();
+      confirmPublish.click();
+    }
+  };
+
+  confirmPublish.onclick=async()=>{
+    if (!administrator || !trustedPage || publication || !dialog.open) return;
+    const {entries}=validate();
+    if (!entries) return;
+    const token=tokenField.value.trim();
+    tokenField.value='';
+    if (!token || /\s/.test(token)) {
+      feedback(dialogStatus,'請輸入有效的細粒度 GitHub 權杖。');
+      return;
+    }
+    const transaction=new AbortController();
+    publication=transaction;
+    confirmPublish.disabled=cancelPublish.disabled=openPublish.disabled=true;
+    feedback(dialogStatus,'正在讀取 GitHub 上的清單版本…');
+    feedback(publishResult);
+    const headers={
+      Accept:'application/vnd.github+json',
+      Authorization:'Bearer '+token,
+      'X-GitHub-Api-Version':'2022-11-28',
+    };
+    const requestOptions={headers,credentials:'omit',cache:'no-store',redirect:'error',
+      referrerPolicy:'no-referrer',signal:transaction.signal};
+    try {
+      const item=await githubRequest(githubFile+'?ref='+githubBranch,requestOptions);
+      const remote=parseGitHubFile(item);
+      if (canonical(remote)!==canonical(committed)) {
+        throw new Error('GitHub 清單已有較新版本。請下載草稿，等 Pages 更新後重新整理再編輯。');
+      }
+      if (canonical(entries)===canonical(remote)) {
+        closePublish();
+        feedback(publishResult,'清單沒有變更。');
+        return;
+      }
+      const oldRows=new Map(remote.map(row=>[row.id,row]));
+      const merged=entries.map(row=>({...oldRows.get(row.id),...row}));
+      if (!administrator || transaction.signal.aborted) return;
+      feedback(dialogStatus,'正在發布清單…');
+      const result=await githubRequest(githubFile,{
+        ...requestOptions,
+        method:'PUT',headers:{...headers,'Content-Type':'application/json'},
+        body:JSON.stringify({message:'Update portal login menu',branch:githubBranch,sha:item.sha,
+          content:encodeContent(JSON.stringify(merged,null,2)+String.fromCharCode(10))}),
+      });
+      if (!result?.commit?.sha) throw new Error('無法確認 GitHub 更新結果，請到儲存庫查看目前版本。');
+      committed=merged;
+      closePublish();
+      feedback(publishResult,'已儲存至 GitHub。GitHub Pages 完成部署後，重新整理即可看到新選單。');
+    } catch (error) {
+      if (!transaction.signal.aborted) {
+        feedback(dialogStatus,error instanceof TypeError
+          ?'無法連線到 GitHub。請確認網路後重新輸入權杖。'
+          : error instanceof SyntaxError?'GitHub 清單格式無法辨識。':error.message);
+      }
+    } finally {
+      publication=null;
+      confirmPublish.disabled=cancelPublish.disabled=false;
+      if(administrator) updatePreview();
+    }
+  };
+
   function loadDraft(){
     draft=order(committed).map(({id,label})=>({id,label}));
     renderRows();
@@ -127,6 +273,9 @@ function initPortalAccountsEditor(initial){
       trigger.hidden=!enabled;
       if (enabled) loadDraft();
       else {
+        publication?.abort();
+        closePublish();
+        feedback(publishResult);
         draft=[];
         rows.replaceChildren();
         preview.replaceChildren();
