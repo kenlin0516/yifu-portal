@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0d1117">
 <title>益福汽車｜管理系統</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="portal-accounts-editor.css">
 </head>
 <body>
 <main class="shell">
@@ -39,12 +40,28 @@
         <button class="enter" id="gotoYifu" type="button" disabled><span><small>系統入口</small><strong>益福汽車管理系統</strong></span><span class="arrow" aria-hidden="true">↗</span></button>
         <p class="entry-hint" id="entryHint">登入後開啟系統（新分頁）</p>
       </div>
+      <button class="logout" id="managePortalAccounts" type="button" aria-expanded="false" aria-controls="portalAccountsEditor" hidden>管理登入身分</button>
       <button class="logout" id="btnLogout" type="button" hidden>登出入口</button>
+      <section id="portalAccountsEditor" class="accounts-editor" aria-labelledby="portalAccountsHeading" hidden>
+        <h2 id="portalAccountsHeading" tabindex="-1">管理登入身分</h2>
+        <p>只編輯公開選單。帳號須已在管理站建立，下載後請手動將同一份檔案放到管理站與 GitHub Pages。</p>
+        <div id="portalAccountRows"></div>
+        <div class="accounts-editor-actions">
+          <button type="button" id="addPortalAccount">新增身分</button>
+          <button type="button" id="downloadPortalAccounts">下載 JSON</button>
+        </div>
+        <p id="portalAccountsError" class="accounts-editor-error" role="status" hidden></p>
+        <div class="accounts-editor-preview">
+          <h3>下拉選單預覽</h3>
+          <ol id="portalAccountsPreview"></ol>
+        </div>
+      </section>
     </section>
   </section>
   <footer><span>益福汽車 · 內部管理平台</span><span>若無法連線，請聯絡管理員。</span></footer>
 </main>
 <script src="auth.js"></script>
+<script src="portal-accounts-editor.js"></script>
 <script src="portal.js"></script>
 </body>
 </html>

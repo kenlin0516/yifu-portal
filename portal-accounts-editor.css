@@ -1,0 +1,17 @@
+﻿.accounts-editor[hidden],#managePortalAccounts[hidden]{display:none!important}
+#managePortalAccounts{margin-inline-end:12px}
+.accounts-editor{margin-top:20px;padding:16px;border:1px solid #34414e;border-radius:12px;background:#131b24;min-width:0}
+.accounts-editor h2{margin:0 0 8px;font-size:20px}
+.accounts-editor h3{margin:0 0 6px;font-size:15px}
+.accounts-editor p{margin:0 0 12px;color:#b1c1d1;font-size:14px}
+.accounts-editor-row{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:end;margin:10px 0}
+.accounts-editor-row label{display:grid;gap:5px;min-width:0;font-size:13px}
+.accounts-editor-row input{width:100%;min-width:0;padding:8px}
+.accounts-editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.accounts-editor button{padding:8px 10px;border-radius:8px;border:1px solid #465568;background:#1c2b3a;color:#f0f4f8;cursor:pointer}
+.accounts-editor button:disabled{opacity:.5;cursor:not-allowed}
+.accounts-editor #downloadPortalAccounts{background:#ff9b4b;border-color:#ff9b4b;color:#231506;font-weight:700}
+.accounts-editor .accounts-editor-error{color:#ffb8bb}
+.accounts-editor-preview{border-top:1px solid #34414e;padding-top:10px}
+.accounts-editor-preview ol{margin:0;padding-inline-start:22px;overflow-wrap:anywhere}
+@media(max-width:500px){.accounts-editor-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.accounts-editor-row button{justify-self:start}}

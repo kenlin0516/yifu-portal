@@ -5,6 +5,7 @@ const $=id=>document.getElementById(id);
 const form=$('loginForm'), role=$('role'), pwd=$('pwd'), login=$('btnLogin'), logout=$('btnLogout'), entry=$('gotoYifu'), badge=$('statusBadge'), msg=$('message'), toggle=$('togglePwd');
  const accountKey='yifu-entry-account';
  let accounts={'1':'一般使用者一','2':'一般使用者二'};
+ const editor=initPortalAccountsEditor(Object.entries(accounts).map(([id,label])=>({id,label})));
  async function loadAccounts(){
    try {
      const response=await fetch('portal-accounts.json',{cache:'no-store'});
@@ -16,6 +17,7 @@ const form=$('loginForm'), role=$('role'), pwd=$('pwd'), login=$('btnLogin'), lo
      const selected=role.value;
      const ordered=entries.slice().sort((a,b)=>Number(a.id)-Number(b.id));
      accounts=Object.fromEntries(ordered.map(({id,label})=>[id,label]));
+     editor.setEntries(ordered);
      role.replaceChildren(...ordered.map(({id,label})=>new Option(label,'user-'+id)),new Option('管理員','admin'));
      if(Array.from(role.options).some(option=>option.value===selected)) role.value=selected;
    } catch {
@@ -25,7 +27,7 @@ const form=$('loginForm'), role=$('role'), pwd=$('pwd'), login=$('btnLogin'), lo
  let current={ok:false};
  function clearAccount(){sessionStorage.removeItem(accountKey);}
 function message(text='',error=false){msg.textContent=text;msg.classList.toggle('error',error);}
-function showState(state){current=state;badge.classList.toggle('signed',state.ok);badge.querySelector('span').textContent=state.ok?'已登入 · '+(state.role==='admin'?'管理員':accounts[state.account]):'未登入';entry.disabled=!state.ok;logout.hidden=!state.ok;form.hidden=state.ok;$('entryHint').textContent=state.ok?'點擊入口，即可在新分頁開啟管理系統。':'登入後開啟系統（新分頁）';$('loginTitle').textContent=state.ok?'登入成功':'歡迎回來';document.querySelector('.hint').textContent=state.ok?'你已登入，可以進入管理系統。':'請選擇身分並輸入登入密碼。';}
+function showState(state){current=state;editor.setAdmin(state.ok&&state.role==='admin');badge.classList.toggle('signed',state.ok);badge.querySelector('span').textContent=state.ok?'已登入 · '+(state.role==='admin'?'管理員':accounts[state.account]):'未登入';entry.disabled=!state.ok;logout.hidden=!state.ok;form.hidden=state.ok;$('entryHint').textContent=state.ok?'點擊入口，即可在新分頁開啟管理系統。':'登入後開啟系統（新分頁）';$('loginTitle').textContent=state.ok?'登入成功':'歡迎回來';document.querySelector('.hint').textContent=state.ok?'你已登入，可以進入管理系統。':'請選擇身分並輸入登入密碼。';}
  async function refresh(){
    try{
      const state=await Auth.getCurrent();
