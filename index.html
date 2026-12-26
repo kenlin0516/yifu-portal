@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#0d1117">
 <title>益福汽車｜管理系統</title>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="account-entry.css">
 </head>
 <body>
 <main class="shell">
@@ -30,7 +29,7 @@
       <p class="hint">請選擇身分並輸入登入密碼。</p>
       <form id="loginForm">
         <label for="role">登入身分</label>
-        <select id="role" name="role"><option value="user">一般使用者</option><option value="admin">管理員</option></select>
+        <select id="role" name="role"><option value="user-1">一般使用者一</option><option value="user-2">一般使用者二</option><option value="admin">管理員</option></select>
         <label for="pwd">密碼</label>
         <div class="password"><input id="pwd" name="password" type="password" placeholder="請輸入密碼" autocomplete="current-password" required><button id="togglePwd" type="button" aria-pressed="false">顯示</button></div>
         <button class="primary" id="btnLogin" type="submit">登入 <span aria-hidden="true">→</span></button>
@@ -41,13 +40,11 @@
         <p class="entry-hint" id="entryHint">登入後開啟系統（新分頁）</p>
       </div>
       <button class="logout" id="btnLogout" type="button" hidden>登出入口</button>
-      <div id="individualAccounts"></div>
     </section>
   </section>
   <footer><span>益福汽車 · 內部管理平台</span><span>若無法連線，請聯絡管理員。</span></footer>
 </main>
 <script src="auth.js"></script>
 <script src="portal.js"></script>
-<script defer src="account-entry.js" data-management-origin=""></script>
 </body>
 </html>
