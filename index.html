@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d1117">
 <title>益福汽車｜管理系統</title>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="portal-accounts-editor.css">
+<link rel="stylesheet" href="portal-accounts-editor.css?v=20261227-1">
 </head>
 <body>
 <main class="shell">
@@ -46,7 +46,9 @@
       <section id="portalAccountsEditor" class="accounts-editor" aria-labelledby="portalAccountsHeading" hidden>
         <h2 id="portalAccountsHeading" tabindex="-1">管理登入身分</h2>
         <p>只編輯公開選單。新增身分前，請在管理站建立數字帳號並勾選共用入口。發布只會更新 GitHub 的選單檔。</p>
-        <div id="portalAccountRows"></div>
+        <form id="portalAccountsDraft" autocomplete="off">
+          <div id="portalAccountRows"></div>
+        </form>
         <div class="accounts-editor-actions">
           <button type="button" id="addPortalAccount">新增身分</button>
           <button type="button" id="openPortalPublish">儲存並發布</button>
@@ -76,7 +78,7 @@
   <p id="portalPublishDialogStatus" class="accounts-editor-error" role="status" hidden></p>
 </dialog>
 <script src="auth.js"></script>
-<script src="portal-accounts-editor.js"></script>
+<script src="portal-accounts-editor.js?v=20261227-1"></script>
 <script src="portal.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-﻿.accounts-editor[hidden],#managePortalAccounts[hidden]{display:none!important}
+.accounts-editor[hidden],#managePortalAccounts[hidden]{display:none!important}
 #managePortalAccounts{margin-inline-end:12px}
 .accounts-editor{margin-top:20px;padding:16px;border:1px solid #34414e;border-radius:12px;background:#131b24;min-width:0}
 .accounts-editor h2{margin:0 0 8px;font-size:20px}
@@ -26,3 +26,9 @@
 .portal-publish-dialog #confirmPortalPublish,.accounts-editor #openPortalPublish{background:#ff9b4b;border-color:#ff9b4b;color:#231506;font-weight:700}
 .portal-publish-dialog .accounts-editor-error{color:#ffb8bb}
 .portal-publish-dialog button:disabled{opacity:.55;cursor:not-allowed}
+
+#portalAccountsDraft{display:block;margin:0}
+.accounts-editor-row label{margin:0}
+.accounts-editor-row input{display:block;height:42px;padding:7px 9px}
+.accounts-editor-row input[data-editor-field="id"]{font-variant-numeric:tabular-nums}
+

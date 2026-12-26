@@ -4,6 +4,7 @@ function initPortalAccountsEditor(initial){
   const $=id=>document.getElementById(id);
   const trigger=$('managePortalAccounts'), panel=$('portalAccountsEditor'), rows=$('portalAccountRows');
   const preview=$('portalAccountsPreview'), message=$('portalAccountsError'), download=$('downloadPortalAccounts');
+  $('portalAccountsDraft').onsubmit=event=>event.preventDefault();
   const openPublish=$('openPortalPublish'), dialog=$('portalPublishDialog'), tokenField=$('portalGithubToken');
   const confirmPublish=$('confirmPortalPublish'), cancelPublish=$('cancelPortalPublish');
   const dialogStatus=$('portalPublishDialogStatus'), publishResult=$('portalPublishResult');
@@ -17,6 +18,19 @@ function initPortalAccountsEditor(initial){
   const order=entries=>entries.slice().sort((a,b)=>Number(a.id)-Number(b.id));
   let committed=initial;
   let draft=[];
+  let rowNumber=0;
+  const accountPattern=/^[1-9][0-9]{0,14}$/;
+  const digits='零一二三四五六七八九';
+  function createDraftRow(id,label){return {id,label,rowKey:++rowNumber};}
+  function defaultLabel(id){
+    const number=Number(id);
+    if(number<10) return '一般使用者'+digits[number];
+    if(number<100) {
+      const ten=Math.floor(number/10), one=number%10;
+      return '一般使用者'+(ten===1?'':digits[ten])+'十'+(one?digits[one]:'');
+    }
+    return '一般使用者'+id;
+  }
   let administrator=false;
 
   function validate(){
@@ -25,7 +39,7 @@ function initPortalAccountsEditor(initial){
     for (const row of draft) {
       const id=row.id.trim(), label=row.label.trim();
       const normalizedLabel=label.normalize('NFKC').toLocaleLowerCase('zh-TW');
-      if (!/^[1-9][0-9]{0,14}$/.test(id)) return {error:'帳號編號須為 1 至 15 位數字，開頭不可為 0。'};
+      if (!accountPattern.test(id)) return {error:'帳號編號須為 1 至 15 位數字，開頭不可為 0。'};
       if (!label || label.length>48) return {error:'請填寫 1 至 48 字的顯示名稱。'};
       if (ids.has(id)) return {error:'帳號編號 '+id+' 重複。'};
       if (labels.has(normalizedLabel)) return {error:'顯示名稱「'+label+'」已使用。'};
@@ -68,7 +82,11 @@ function initPortalAccountsEditor(initial){
         input.type='text';
         input.maxLength=maxLength;
         input.value=row[field];
-        input.name=field;
+        input.id='portal-menu-'+row.rowKey+'-'+field;
+        input.dataset.editorField=field;
+        input.autocomplete='off';
+        input.spellcheck=false;
+        label.htmlFor=input.id;
         input.setAttribute('aria-label','第 '+(index+1)+' 筆'+labelText);
         if (field==='id') input.inputMode='numeric';
         input.oninput=()=>{row[field]=input.value;updatePreview();};
@@ -101,9 +119,17 @@ function initPortalAccountsEditor(initial){
 
   $('addPortalAccount').onclick=()=>{
     if (!administrator) return;
-    draft.push({id:'',label:''});
+    const highest=draft.reduce((maximum,row)=>accountPattern.test(row.id.trim())
+      ? Math.max(maximum,Number(row.id.trim())) : maximum,0);
+    const candidate=String(highest+1);
+    const id=accountPattern.test(candidate)?candidate:'';
+    const row=createDraftRow(id,id?defaultLabel(id):'');
+    draft.push(row);
     renderRows();
-    rows.lastElementChild.querySelector('input').focus();
+    const field=$('portal-menu-'+row.rowKey+'-id');
+    field.scrollIntoView({block:'nearest',inline:'nearest'});
+    field.focus({preventScroll:true});
+    field.select();
   };
 
   download.onclick=()=>{
@@ -258,7 +284,7 @@ function initPortalAccountsEditor(initial){
   };
 
   function loadDraft(){
-    draft=order(committed).map(({id,label})=>({id,label}));
+    draft=order(committed).map(({id,label})=>createDraftRow(id,label));
     renderRows();
   }
 
