@@ -1,0 +1,14 @@
+﻿.individual-accounts {
+  margin:20px 0 0; padding:18px; border:1px solid #34414e; border-radius:14px;
+  background:#171f29; color:#f0f4f8; font:15px/1.5 system-ui,"Microsoft JhengHei",sans-serif;
+}
+.individual-accounts h2 { margin:0 0 6px; font-size:19px; }
+.individual-accounts p { margin:0 0 12px; color:#afbed0; }
+.individual-accounts .individual-accounts-status { margin:12px 0 0; font-size:13px; }
+.individual-accounts-links { display:flex; gap:8px; flex-wrap:wrap; }
+.individual-accounts-links a,.individual-accounts-links [aria-disabled] {
+  display:block; padding:8px 12px; border:1px solid #ff9b4b; border-radius:9px;
+  background:#ff9b4b; color:#231506; text-decoration:none; font-weight:700;
+}
+.individual-accounts-links a:focus-visible { outline:2px solid #ffb980; outline-offset:3px; }
+.individual-accounts-links [aria-disabled] { opacity:.55; }
