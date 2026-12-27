@@ -46,8 +46,8 @@ function initPortalAccountsEditor(initial,onPublished){
       if (labels.has(normalizedLabel)) return {error:'顯示名稱「'+label+'」已使用。'};
       const previous=published.get(id);
       if (!previous&&!row.password) return {error:'請為新增帳號 '+id+' 設定初始前台密碼。'};
-      if (row.password&&(row.password.length<12||row.password.length>128||!row.password.trim())) {
-        return {error:'帳號 '+id+' 的前台密碼需有 12 至 128 字元。'};
+      if (row.password&&!PortalPasswordCheck.validPassword(row.password)) {
+        return {error:'帳號 '+id+' 的前台密碼需有 3 至 128 字元。'};
       }
       ids.add(id);
       labels.add(normalizedLabel);
@@ -265,7 +265,7 @@ function initPortalAccountsEditor(initial,onPublished){
       }
       if (!passwords.size&&canonical(entries)===canonical(remote)) {
         closePublish();
-        feedback(publishResult,'清單沒有變更。');
+        feedback(publishResult,'設定已保留，無需重新發布。');
         return;
       }
       const oldRows=new Map(remote.map(row=>[row.id,row]));

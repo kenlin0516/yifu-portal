@@ -20,14 +20,17 @@ const PortalPasswordCheck=(()=>{
     const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,256);
     return new Uint8Array(bits);
   }
+  function validPassword(password){
+    return typeof password==='string'&&password.length>=3&&password.length<=128&&Boolean(password.trim());
+  }
   async function create(password){
-    if(typeof password!=='string'||password.length<12||password.length>128||!password.trim()) throw new Error('PASSWORD_LENGTH');
+    if(!validPassword(password)) throw new Error('PASSWORD_LENGTH');
     if(await Auth.sha256(password)===AUTH_CONFIG.userHash) throw new Error('PASSWORD_IS_SHARED');
     const salt=crypto.getRandomValues(new Uint8Array(16));
     return {scheme,iterations,salt:toHex(salt),hash:toHex(await derive(password,salt))};
   }
   async function matches(password,verifier){
-    if(!password||password.length>128||!validVerifier(verifier)) return false;
+    if(!validPassword(password)||!validVerifier(verifier)) return false;
     if(await Auth.sha256(password)===AUTH_CONFIG.userHash) return false;
     const actual=await derive(password,fromHex(verifier.salt));
     const expected=fromHex(verifier.hash);
@@ -35,5 +38,5 @@ const PortalPasswordCheck=(()=>{
     for(let index=0;index<expected.length;index++) mismatch|=actual[index]^expected[index];
     return mismatch===0;
   }
-  return {normalize,validVerifier,create,matches};
+  return {normalize,validVerifier,validPassword,create,matches};
 })();
