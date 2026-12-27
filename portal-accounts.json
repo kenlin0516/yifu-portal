@@ -5,10 +5,22 @@
   },
   {
     "id": "2",
-    "label": "周慧雯"
+    "label": "周慧雯",
+    "entryVerifier": {
+      "scheme": "pbkdf2-sha256-v1",
+      "iterations": 600000,
+      "salt": "26c59a363991f91fce84bad61ee54990",
+      "hash": "26a9f1b4944fbdc6ca4af18acc3c391ce894699c01608f23063eea2544d43f23"
+    }
   },
   {
     "id": "3",
-    "label": "BOSS"
+    "label": "BOSS",
+    "entryVerifier": {
+      "scheme": "pbkdf2-sha256-v1",
+      "iterations": 600000,
+      "salt": "4c872b4b9f1b2fcafbfdbbab5848181d",
+      "hash": "f838d7980d761000caf13d44afbafa97fc5cef5f3bc2e7d6073cd64b18ec0795"
+    }
   }
 ]
