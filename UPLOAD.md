@@ -1,25 +1,16 @@
-﻿# 益福汽車｜入口選單自動發布
+# 益福汽車｜前台個別密碼檢查
 
-## 一次安裝
+## 更新現有入口
 
-1. 管理電腦使用專案內新版 server.js、management/settings.html 與 management/management-settings.js，將原 Windows 排程切換到新版。資料檔、舊入口網址與既有 SSO 續用。舊版核准的入口帳號仍可使用。
-2. 解壓此 ZIP，把根目錄的檔案上傳到 kenlin0516/yifu-portal 的 main 分支根目錄。若儲存庫已經有 portal-accounts.json，保留 GitHub 上最新的那份，不以 ZIP 裡的檔案覆蓋。
-3. 在 GitHub 建立短效的細粒度存取權杖。只選取 yifu-portal 儲存庫，在 Repository permissions 將 Contents 設為 Read and write。實際發布由 GitHub 檢查權杖與分支權限。權杖須由管理員本人保管，勿放在儲存庫或傳到聊天室。
+1. 解壓 ZIP，在 GitHub 的 `kenlin0516/yifu-portal` 儲存庫開啟 `main` 分支根目錄。
+2. 上傳 `index.html`、`portal.js`、`portal-password-check.js`、`portal-accounts-editor.js`、`portal-accounts-editor.css`。保留 GitHub 上現有的 `portal-accounts.json`、`auth.js` 和 `style.css`。包內附的選單是打包當時的公開快照。
+3. 等 GitHub Pages 完成部署後，用原管理員登入，在「管理登入身分」編輯帳號。新增身分時請填寫至少 12 字元的前台密碼。既有身分的密碼欄留空可保留原設定。
+4. 按「儲存並發布」，按原流程輸入具備此儲存庫 Contents 讀寫權限的細粒度 GitHub 權杖。確認發布並等 Pages 更新後，重新整理入口。
 
-## 加入帳號並發布
+## 密碼與系統入口
 
-1. 在管理站「系統設定 → 使用者管理」建立數字一般帳號，例如 3。建立時勾選「允許使用外部入口的共用密碼登入此帳號」。
-2. 在原 GitHub Pages 網址以管理員登入，開啟「管理登入身分」，加入同一個編號和公開名稱。
-3. 點「儲存並發布」，在本站的遮罩欄位輸入 GitHub 權杖並確認。發布只修改 main 根目錄的 portal-accounts.json。待 GitHub Pages 重新部署後，刷新入口即可看到選項。
-
-權杖只用於本次 GitHub HTTPS API 呼叫，欄位在確認後立即清空。入口不保存權杖，也不會自動建立或變更管理站帳號。若 GitHub 清單已有其他變更，頁面會停止發布。可先下載草稿，等 Pages 顯示新版後再重做編輯。
-
-## 共用登入的限制
-
-知道一般使用者共用密碼的人，可以選擇已開放的普通帳號。操作紀錄會顯示所選帳號，無法證明是誰操作。從公開選單移除一個選項只影響顯示；正式帳號及共用入口資格由主站掌控。
-
-## 此次修正
-
-已安裝自動發布版時，只需替換 GitHub Pages 根目錄的 index.html、portal-accounts-editor.js 與 portal-accounts-editor.css。保留 GitHub 現有的 portal-accounts.json。
-
-目前帳號為 1、2 時，按「新增身分」會帶入可立即修改的 3 與「一般使用者三」，並選取編號欄。選單編輯欄與登入欄分開，減少瀏覽器把登入名稱帶入的情況。
+- 密碼明文只在輸入與瀏覽器計算時使用。GitHub 公開選單儲存 PBKDF2-SHA256 驗證值、隨機鹽與工作次數。不同設定各自產生新鹽。公開資料可被離線猜測，舊驗證值也可能留在 GitHub 提交歷史中，請使用獨立、難猜的前台密碼。
+- 已設定個別前台密碼的身分，前台只接受該設定。尚未設定的既有身分繼續使用原共用密碼。管理員登入沿用原流程。
+- 前台檢查可被繞過。主站仍使用原有的共用角色入口，實際帳號權限由主站管理。前台密碼重設不會登出已進入主站的工作階段。操作紀錄無法靠這項前台檢查證明是誰操作。
+- 發布只更新公開選單。新增身分仍需主站已有同編號的帳號，並具備原入口資格。移除前台身分不會刪除主站帳號。
+- 發布前會比對遠端清單及密碼驗證值，GitHub 更新時同時檢查 SHA。收到版本衝突時，請等待 Pages 更新、重新整理後再套用改動。

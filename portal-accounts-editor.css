@@ -4,7 +4,7 @@
 .accounts-editor h2{margin:0 0 8px;font-size:20px}
 .accounts-editor h3{margin:0 0 6px;font-size:15px}
 .accounts-editor p{margin:0 0 12px;color:#b1c1d1;font-size:14px}
-.accounts-editor-row{display:grid;grid-template-columns:minmax(70px,1fr) minmax(0,1.6fr) auto;gap:8px;align-items:end;margin:10px 0}
+.accounts-editor-row{display:grid;grid-template-columns:minmax(62px,.8fr) minmax(0,1.3fr) minmax(0,1.4fr) auto;gap:8px;align-items:end;margin:10px 0}
 .accounts-editor-row label{display:grid;gap:5px;min-width:0;font-size:13px}
 .accounts-editor-row input{width:100%;min-width:0;padding:8px}
 .accounts-editor-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
