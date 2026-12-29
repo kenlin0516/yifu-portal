@@ -31,18 +31,20 @@
       <p class="hint">請選擇身分並輸入登入密碼。</p>
       <form id="loginForm">
         <label for="role">登入身分</label>
-        <select id="role" name="role"><option value="user-1">一般使用者一</option><option value="user-2">一般使用者二</option><option value="admin">管理員</option></select>
+        <select id="role" name="role" aria-busy="true" disabled><option value="">載入身分中…</option></select>
+        <template id="fallbackRoles"><option value="user-1">一般使用者一</option><option value="user-2">一般使用者二</option><option value="admin">管理員</option></template>
         <label for="pwd">密碼</label>
         <div class="password"><input id="pwd" name="password" type="password" placeholder="請輸入密碼" autocomplete="current-password" required><button id="togglePwd" type="button" aria-pressed="false">顯示</button></div>
-        <button class="primary" id="btnLogin" type="submit">登入 <span aria-hidden="true">→</span></button>
+        <button class="primary" id="btnLogin" type="submit" disabled>登入 <span aria-hidden="true">→</span></button>
       </form>
       <p class="message" id="message" role="status" aria-live="polite"></p>
+      <button class="logout" id="retryMainLogout" type="button" hidden>前往主站完成登出</button>
       <div class="entry">
         <button class="enter" id="gotoYifu" type="button" disabled><span><small>系統入口</small><strong>益福汽車管理系統</strong></span><span class="arrow" aria-hidden="true">↗</span></button>
         <p class="entry-hint" id="entryHint">登入後開啟系統（新分頁）</p>
       </div>
       <button class="logout" id="managePortalAccounts" type="button" aria-expanded="false" aria-controls="portalAccountsEditor" hidden>管理登入身分</button>
-      <button class="logout" id="btnLogout" type="button" hidden>登出入口</button>
+      <button class="logout" id="btnLogout" type="button" hidden>登出</button>
       <section id="portalAccountsEditor" class="accounts-editor" aria-labelledby="portalAccountsHeading" hidden>
         <h2 id="portalAccountsHeading" tabindex="-1">管理登入身分</h2>
         <p>新增身分時請輸入至少 3 字元的前台密碼，可使用 3 位數字。現有身分留空可保留原設定。發布只更新 GitHub 公開選單。</p>
@@ -81,6 +83,6 @@
 <script src="auth.js"></script>
 <script src="portal-password-check.js?v=frontend-check-2"></script>
 <script src="portal-accounts-editor.js?v=frontend-check-2"></script>
-<script src="portal.js?v=remember-account-1"></script>
+<script src="portal.js?v=sync-logout-1"></script>
 </body>
 </html>
