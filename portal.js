@@ -7,18 +7,31 @@
   const logout=$('btnLogout'), entry=$('gotoYifu'), badge=$('statusBadge'), msg=$('message'), toggle=$('togglePwd');
   const accountKey='yifu-entry-account';
   const verifierKey='yifu-entry-password-check';
+  const rememberedAccountKey='yifu-portal-last-successful-account';
   let accounts=new Map();
   let menuReady=false;
   let current={ok:false};
+  let selectedManually=false;
   const editor=initPortalAccountsEditor([],replaceOptions);
 
   function replaceOptions(entries){
     const selected=role.value;
-    const ordered=entries.slice().sort((a,b)=>Number(a.id)-Number(b.id));
+    const ordered=entries.filter(row=>row.enabled!==false&&row.disabled!==true)
+      .sort((a,b)=>Number(a.id)-Number(b.id));
     accounts=new Map(ordered.map(row=>[row.id,row]));
     role.replaceChildren(...ordered.map(({id,label})=>new Option(label,'user-'+id)),new Option('管理員','admin'));
     if(Array.from(role.options).some(option=>option.value===selected)) role.value=selected;
   }
+  function selectRememberedAccount(){
+    try{
+      const value=localStorage.getItem(rememberedAccountKey);
+      if(Array.from(role.options).some(option=>option.value===value&&!option.disabled)) role.value=value;
+    }catch{}
+  }
+  function rememberSuccessfulAccount(value){
+    try{localStorage.setItem(rememberedAccountKey,value);}catch{}
+  }
+  role.addEventListener('change',()=>{selectedManually=true;});
   async function loadAccounts(){
     try{
       const response=await fetch('portal-accounts.json',{cache:'no-store'});
@@ -30,6 +43,7 @@
         new Set(rows.map(row=>row.id)).size!==rows.length) throw new Error('OPTIONS');
       menuReady=true;
       replaceOptions(rows);
+      if(!selectedManually) selectRememberedAccount();
       editor.setEntries(rows);
     }catch{
       message('暫時無法載入一般使用者清單。請重新整理後再試。',true);
@@ -112,7 +126,12 @@
       if(row) sessionStorage.setItem(accountKey,account);
       if(row?.entryVerifier) sessionStorage.setItem(verifierKey,stamp(row.entryVerifier));
       await refresh();
-      if(current.ok){message('');entry.focus();}
+      if(current.ok){
+        if(account?current.role==='user'&&current.account===account:current.role==='admin'){
+          rememberSuccessfulAccount(selected);
+        }
+        message('');entry.focus();
+      }
       else message('登入驗證失敗，請再試一次。',true);
     }catch{
       message('登入失敗，請使用 HTTPS 網址並重試。',true);
@@ -122,6 +141,7 @@
     Auth.logout();
     clearAccount();
     showState({ok:false});
+    if(menuReady) selectRememberedAccount();
     message('已登出入口。');
     role.focus();
   });
