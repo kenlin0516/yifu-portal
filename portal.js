@@ -3,9 +3,13 @@
 (()=>{
   const YIFU_TARGET='http://yifucar.ddns.net:3000';
   if(/^#ready-[a-f0-9-]{36}$/.test(location.hash)){
-    document.body.textContent='連線成功，正在進入管理系統…';
+    document.addEventListener('DOMContentLoaded',()=>{document.body.textContent='連線成功，正在進入管理系統…';});
     return;
   }
+  const menuRequest=fetch('portal-accounts.json',{cache:'no-store'}).catch(()=>null);
+  document.addEventListener('DOMContentLoaded',()=>{
+  let ready=false, signingIn=false, refreshing=null;
+  let pendingAccount='';
   const $=id=>document.getElementById(id);
   const form=$('loginForm'), role=$('role'), pwd=$('pwd'), login=$('btnLogin');
   const logout=$('btnLogout'), entry=$('gotoYifu'), badge=$('statusBadge'), msg=$('message'), toggle=$('togglePwd');
@@ -29,6 +33,14 @@
   let selectedManually=false;
   const editor=initPortalAccountsEditor([],replaceOptions);
 
+  pwd.addEventListener('keydown',event=>{
+    if(ready||event.key!=='Enter'||event.isComposing) return;
+    event.preventDefault();
+    if(!pwd.value) return;
+    try{pendingAccount=localStorage.getItem(rememberedAccountKey)||'';}catch{}
+    message(pendingAccount?'正在確認上次登入的身分…':'身分載入後請確認帳號，再按登入。');
+  });
+  pwd.addEventListener('input',()=>{pendingAccount='';});
   function replaceOptions(entries){
     const selected=role.value||'user-1';
     const ordered=entries.filter(row=>row.enabled!==false&&row.disabled!==true)
@@ -49,7 +61,7 @@
   role.addEventListener('change',()=>{selectedManually=true;});
   async function loadAccounts(){
     try{
-      const response=await fetch('portal-accounts.json',{cache:'no-store'});
+      const response=await menuRequest;
       if(!response.ok) throw new Error('OPTIONS');
       const rows=await response.json();
       if(!Array.isArray(rows)||rows.some(row=>typeof row?.id!=='string'||!(/^[1-9][0-9]{0,14}$/).test(row.id)||
@@ -63,9 +75,7 @@
     }catch{
       role.replaceChildren($('fallbackRoles').content.cloneNode(true));
       message('暫時無法載入一般使用者清單。請重新整理後再試。',true);
-    }finally{
-      role.disabled=login.disabled=false;
-      role.removeAttribute('aria-busy');
+
     }
   }
   function clearAccount(){
@@ -93,19 +103,19 @@
   function storedLogoutMarker(){
     try{return localStorage.getItem(logoutMarkerKey)||'';}catch{return '';}
   }
-  function clearPortalSession(){
+  function clearPortalSession(keepInput=false){
     sessionGeneration++;
     Auth.logout();
     clearAccount();
-    pwd.value='';
+    if(!keepInput) pwd.value='';
     showState({ok:false});
     if(menuReady) selectRememberedAccount();
   }
   function applySharedLogout(marker){
     if(typeof marker!=='string'||!marker||marker===sessionStorage.getItem(logoutMarkerKey)) return;
     sessionStorage.setItem(logoutMarkerKey,marker);
-    clearPortalSession();
-    message('已登出前站。');
+    clearPortalSession(!ready&&!current.ok);
+    if(ready) message('已登出前站。');
   }
   function broadcastLogout(){
     const marker=crypto.randomUUID();
@@ -134,6 +144,10 @@
       broadcastLogout();
       sessionStorage.removeItem(pendingLogoutKey);
     }
+  }
+  function backgroundRefresh(){
+    if(!ready||signingIn||refreshing) return;
+    refreshing=refresh().finally(()=>{refreshing=null;});
   }
   async function refresh(){
     try{
@@ -172,8 +186,8 @@
   });
   form.addEventListener('submit',async event=>{
     event.preventDefault();
-    if(login.disabled) return;
-    login.disabled=true;
+    if(!ready||signingIn||login.disabled) return;
+    signingIn=role.disabled=login.disabled=true;
     message('登入中…');
     try{
       const selected=role.value;
@@ -189,6 +203,9 @@
       toggle.textContent='顯示';
       toggle.setAttribute('aria-pressed','false');
       const generation=sessionGeneration;
+      // getCurrent can clear an expired session. Finish it before issuing a new token.
+      if(refreshing) await refreshing;
+      if(generation!==sessionGeneration) return;
       const result=await checkPassword(row,secret);
       if(generation!==sessionGeneration){clearPortalSession();return;}
       if(!result.ok){message(result.message||'登入失敗。',true);pwd.focus();return;}
@@ -208,7 +225,7 @@
       else message('登入驗證失敗，請再試一次。',true);
     }catch{
       message('登入失敗，請使用 HTTPS 網址並重試。',true);
-    }finally{login.disabled=false;}
+    }finally{signingIn=role.disabled=login.disabled=false;}
   });
   logout.addEventListener('click',goToMainLogout);
   retryLogout.addEventListener('click',goToMainLogout);
@@ -237,11 +254,12 @@
     tab.opener=null;
     const nonce=crypto.randomUUID();
     const generation=sessionGeneration, token=current.token, account=current.account;
-    const until=Date.now()+6000;
+    const deadline=setTimeout(()=>{tab.close();finish(true);},3000);
     notice.hidden=true;
     checking=entry.disabled=true;
     message('正在確認管理系統連線…');
     const finish=(failed=false)=>{
+      clearTimeout(deadline);
       clearInterval(timer);
       checking=false;
       entry.disabled=!current.ok;
@@ -253,7 +271,6 @@
         tab.close();finish();return;
       }
       if(tab.closed){finish(true);return;}
-      if(Date.now()>=until){tab.close();finish(true);return;}
       try{
         if(tab.location.origin!==location.origin||tab.location.hash!=='#ready-'+nonce) return;
         tab.location.replace(url.href);
@@ -262,11 +279,19 @@
     },100);
     tab.location.replace(YIFU_TARGET+'/portal/ready?id='+nonce);
   });
-  window.addEventListener('focus',()=>{if(menuReady) refresh();});
-  window.addEventListener('pageshow',event=>{if(event.persisted) refresh();});
-  setInterval(refresh,60000);
+  window.addEventListener('focus',backgroundRefresh);
+  window.addEventListener('pageshow',event=>{if(event.persisted) backgroundRefresh();});
+  setInterval(backgroundRefresh,60000);
   loadAccounts().then(async()=>{
     await refresh();
+    ready=true;
+    role.disabled=login.disabled=false;
+    role.removeAttribute('aria-busy');
+    if(pendingAccount&&!current.ok&&menuReady&&role.value===pendingAccount&&pwd.value){
+      form.requestSubmit();
+      return;
+    }
+    if(pendingAccount&&!current.ok&&menuReady) message('請確認登入身分後再登入。',true);
     if(confirmedMainLogout){
       message('已登出前站及目前主站網址。');
     }else if(sessionStorage.getItem(pendingLogoutKey)||returnedFromLogout){
@@ -274,4 +299,5 @@
       message('尚未確認主站登出，可前往主站完成。',true);
     }
   });
+  },{once:true});
 })();
