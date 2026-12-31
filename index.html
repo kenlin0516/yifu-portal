@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1117">
 <title>益福汽車｜管理系統</title>
-<script src="portal.js?v=switch-account-1"></script>
+<script src="portal.js?v=local-logout-1"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="portal-accounts-editor.css?v=frontend-check-1">
 </head>
@@ -39,7 +39,6 @@
         <button class="primary" id="btnLogin" type="submit" disabled>登入 <span aria-hidden="true">→</span></button>
       </form>
       <p class="message" id="message" role="status" aria-live="polite"></p>
-      <button class="logout" id="retryMainLogout" type="button" hidden>前往主站完成登出</button>
       <div class="entry">
         <div id="serverNotice" role="alert" hidden style="margin-bottom:14px;padding:16px;background:#321d20;border:1px solid #994650;border-radius:10px;color:#ffdad9">
           <strong>伺服器異常，請聯繫管理員</strong>
@@ -50,8 +49,7 @@
         <p class="entry-hint" id="entryHint">登入後開啟系統（新分頁）</p>
       </div>
       <button class="logout" id="managePortalAccounts" type="button" aria-expanded="false" aria-controls="portalAccountsEditor" hidden>管理登入身分</button>
-      <button class="logout" id="switchAccount" type="button" hidden>切換帳號</button>
-      <button class="logout" id="btnLogout" type="button" hidden>登出前站與主站</button>
+      <button class="logout" id="btnLogout" type="button" hidden>切換帳號</button>
       <section id="portalAccountsEditor" class="accounts-editor" aria-labelledby="portalAccountsHeading" hidden>
         <h2 id="portalAccountsHeading" tabindex="-1">管理登入身分</h2>
         <p>新增身分時請輸入至少 3 字元的前台密碼，可使用 3 位數字。現有身分留空可保留原設定。發布只更新 GitHub 公開選單。</p>
