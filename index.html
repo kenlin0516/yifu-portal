@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0d1117">
 <title>益福汽車｜管理系統</title>
-<script src="portal.js?v=direct-mobile-2"></script>
+<script src="portal.js?v=stable-mobile-3"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="portal-accounts-editor.css?v=frontend-check-1">
 </head>
@@ -35,7 +35,7 @@
         <select id="role" name="role" aria-busy="true" disabled><option value="">載入身分中…</option></select>
         <template id="fallbackRoles"><option value="user-1">一般使用者一</option><option value="user-2">一般使用者二</option><option value="admin">管理員</option></template>
         <label for="pwd">密碼</label>
-        <div class="password"><input id="pwd" name="password" type="password" placeholder="請輸入密碼" autocomplete="current-password" required><button id="togglePwd" type="button" aria-pressed="false">顯示</button></div>
+        <div class="password"><input id="pwd" autocapitalize="none" autocorrect="off" spellcheck="false" name="password" type="password" placeholder="請輸入密碼" autocomplete="current-password" required><button id="togglePwd" type="button" aria-pressed="false">顯示</button></div>
         <button class="primary" id="btnLogin" type="submit" disabled>登入 <span aria-hidden="true">→</span></button>
       </form>
       <p class="message" id="message" role="status" aria-live="polite"></p>

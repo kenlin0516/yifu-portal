@@ -63,6 +63,10 @@
   let selectedManually=false;
   const editor=initPortalAccountsEditor([],replaceOptions);
 
+  // Mobile keyboards and password managers can commit the final edit after submit.
+  let composing=false, lastEdit=0;
+  pwd.addEventListener('compositionstart',()=>{composing=true;});
+  pwd.addEventListener('compositionend',()=>{composing=false;lastEdit=performance.now();});
   pwd.addEventListener('keydown',event=>{
     if(ready||event.key!=='Enter'||event.isComposing) return;
     event.preventDefault();
@@ -70,7 +74,7 @@
     try{pendingAccount=localStorage.getItem(rememberedAccountKey)||'';}catch{}
     message(pendingAccount?'正在確認上次登入的身分…':'身分載入後請確認帳號，再按登入。');
   });
-  pwd.addEventListener('input',()=>{pendingAccount='';});
+  pwd.addEventListener('input',()=>{pendingAccount='';lastEdit=performance.now();});
   function replaceOptions(entries){
     const selected=role.value||'user-1';
     const ordered=entries.filter(row=>row.enabled!==false&&row.disabled!==true)
@@ -218,17 +222,32 @@
         message(menuReady?'請選擇登入身分。':'無法載入一般使用者清單，請先重新整理。',true);
         return;
       }
+      const generation=sessionGeneration;
+      const submittedAt=performance.now();
+      do{
+        await new Promise(resolve=>setTimeout(resolve,40));
+        if(generation!==sessionGeneration) return;
+        if(performance.now()-submittedAt>1500){
+          message('請完成密碼輸入後再按登入。',true);
+          return;
+        }
+      }while(composing || performance.now()-lastEdit<140 || performance.now()-submittedAt<80);
+      if(!pwd.value || role.value!==selected){
+        message('請確認登入身分及密碼。',true);
+        return;
+      }
       const secret=pwd.value;
-      pwd.value='';
+      pwd.readOnly=true;
       pwd.type='password';
       toggle.textContent='顯示';
       toggle.setAttribute('aria-pressed','false');
-      const generation=sessionGeneration;
       // getCurrent can clear an expired session. Finish it before issuing a new token.
       if(refreshing) await refreshing;
       if(generation!==sessionGeneration) return;
       const result=await checkPassword(row,secret);
       if(generation!==sessionGeneration){clearPortalSession();return;}
+      pwd.value='';
+      pwd.readOnly=false;
       if(!result.ok){message(result.message||'登入失敗。',true);pwd.focus();return;}
       clearAccount();
       if(row) sessionStorage.setItem(accountKey,account);
@@ -244,7 +263,7 @@
       else message('登入驗證失敗，請再試一次。',true);
     }catch{
       message('登入失敗，請使用 HTTPS 網址並重試。',true);
-    }finally{signingIn=role.disabled=login.disabled=false;}
+    }finally{pwd.readOnly=false;signingIn=role.disabled=login.disabled=false;}
   });
   logout.addEventListener('click',broadcastLogout);
   entry.addEventListener('click',()=>{
