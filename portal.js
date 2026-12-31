@@ -35,6 +35,11 @@
   }
   const menuRequest=fetch('portal-accounts.json',{cache:'no-store'}).catch(()=>null);
   document.addEventListener('DOMContentLoaded',()=>{
+  // Keep mobile navigation in the user's active tab and original click.
+  const directEntry=!!navigator.userAgentData?.mobile ||
+    /Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent) ||
+    navigator.maxTouchPoints>1 || matchMedia('(pointer: coarse)').matches ||
+    matchMedia('(max-width: 760px)').matches;
   let ready=false, signingIn=false, refreshing=null;
   let pendingAccount='';
   const $=id=>document.getElementById(id);
@@ -120,7 +125,7 @@
     if(!state.ok) notice.hidden=true;
     logout.hidden=!state.ok;
     form.hidden=state.ok;
-    $('entryHint').textContent=state.ok?'點擊入口，即可在新分頁開啟管理系統。':'登入後開啟系統（新分頁）';
+    $('entryHint').textContent=directEntry?(state.ok?'點擊入口，直接在此頁開啟管理系統。':'登入後開啟系統'):state.ok?'點擊入口，即可在新分頁開啟管理系統。':'登入後開啟系統（新分頁）';
     $('loginTitle').textContent=state.ok?'登入成功':'歡迎回來';
     document.querySelector('.hint').textContent=state.ok?'你已登入，可以進入管理系統。':'請選擇身分並輸入登入密碼。';
   }
@@ -252,6 +257,17 @@
       localStorage.setItem(entryClickKey,String(now+2000));
     }catch{}
     entryAllowedAt=now+2000;
+    if(directEntry){
+      const target=new URL('/sso/consume',YIFU_TARGET);
+      target.searchParams.set('jwt',current.token);
+      target.searchParams.set('redirect','/');
+      if(current.role==='user') target.searchParams.set('u',current.account);
+      notice.hidden=true;
+      const slow=setTimeout(()=>{if(current.ok) notice.hidden=false;},3000);
+      window.addEventListener('pagehide',()=>clearTimeout(slow),{once:true});
+      location.assign(target.href);
+      return;
+    }
     const tab=window.open('about:blank','_blank');
     if(!tab){
       entryAllowedAt=0;
