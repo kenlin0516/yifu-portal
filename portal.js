@@ -2,8 +2,35 @@
 
 (()=>{
   const YIFU_TARGET='http://yifucar.ddns.net:3000';
+
+  // The foreground tab must be able to finish while the opener is suspended.
+  const handoffKey='yifu-entry-handoff';
+  const signalKey='yifu-entry-status-';
   if(/^#ready-[a-f0-9-]{36}$/.test(location.hash)){
-    document.addEventListener('DOMContentLoaded',()=>{document.body.textContent='連線成功，正在進入管理系統…';});
+    const id=location.hash.slice(7);
+    let started=false;
+    try{
+      const draft=JSON.parse(sessionStorage.getItem(handoffKey));
+      sessionStorage.removeItem(handoffKey);
+      if(draft?.id===id && draft.expires>Date.now() &&
+         localStorage.getItem(signalKey+id)==='pending' &&
+         draft.marker===localStorage.getItem('yifu-portal-logout-mark')){
+        const target=new URL('/sso/consume',YIFU_TARGET);
+        target.searchParams.set('jwt',draft.token);
+        target.searchParams.set('redirect','/');
+        if(draft.account) target.searchParams.set('u',draft.account);
+        localStorage.setItem(signalKey+id,'sent');
+        location.replace(target.href);
+        started=true;
+      }
+    }catch{}
+    document.addEventListener('DOMContentLoaded',()=>{
+      document.body.textContent=started?'連線成功，正在進入管理系統…':'此次連線已失效，請回到入口重新進入。';
+      const back=document.createElement('a');
+      back.href=location.pathname;
+      back.textContent='返回入口';
+      document.body.append(' ',back);
+    });
     return;
   }
   const menuRequest=fetch('portal-accounts.json',{cache:'no-store'}).catch(()=>null);
@@ -217,13 +244,7 @@
   logout.addEventListener('click',broadcastLogout);
   entry.addEventListener('click',()=>{
     if(!current.ok) return;
-    const url=new URL('/sso/consume',YIFU_TARGET);
-    url.searchParams.set('jwt',current.token);
-    url.searchParams.set('redirect','/');
-    if(current.role==='user'){
-      if(!accounts.has(current.account)) return;
-      url.searchParams.set('u',current.account);
-    }
+    if(current.role==='user'&&!accounts.has(current.account)) return;
     const now=Date.now();
     if(now<entryAllowedAt) return;
     try{
@@ -240,29 +261,46 @@
     tab.opener=null;
     const nonce=crypto.randomUUID();
     const generation=sessionGeneration, token=current.token, account=current.account;
-    const deadline=setTimeout(()=>{tab.close();finish(true);},3000);
+
+    const key=signalKey+nonce;
+    try{
+      // Only a completion flag is shared. Login data stays in the new tab.
+      tab.sessionStorage.setItem(handoffKey,JSON.stringify({
+        id:nonce,token,account:current.role==='user'?account:null,
+        marker:localStorage.getItem(logoutMarkerKey),expires:now+30000
+      }));
+      localStorage.setItem(key,'pending');
+    }catch{
+      tab.close();
+      message('無法初始化新分頁，請允許網站儲存資料後再試。',true);
+      return;
+    }
     notice.hidden=true;
     checking=entry.disabled=true;
     message('正在確認管理系統連線…');
     const finish=(failed=false)=>{
       clearTimeout(deadline);
       clearInterval(timer);
+      window.removeEventListener('storage',onSignal);
+      try{localStorage.removeItem(key);}catch{}
       checking=false;
       entry.disabled=!current.ok;
       message('');
       notice.hidden=!failed||!current.ok;
     };
-    const timer=setInterval(()=>{
+    function check(expired=false){
+      try{
+        if(localStorage.getItem(key)==='sent'){finish();return;}
+      }catch{}
       if(generation!==sessionGeneration||!current.ok||token!==current.token||account!==current.account){
         tab.close();finish();return;
       }
-      if(tab.closed){finish(true);return;}
-      try{
-        if(tab.location.origin!==location.origin||tab.location.hash!=='#ready-'+nonce) return;
-        tab.location.replace(url.href);
-        finish();
-      }catch{ /* The browser isolates the main site until it redirects back. */ }
-    },100);
+      if(tab.closed||expired){tab.close();finish(true);}
+    }
+    const onSignal=event=>{if(event.key===key) check();};
+    window.addEventListener('storage',onSignal);
+    const timer=setInterval(()=>check(),250);
+    const deadline=setTimeout(()=>check(true),3000);
     tab.location.replace(YIFU_TARGET+'/portal/ready?id='+nonce);
   });
   window.addEventListener('focus',backgroundRefresh);
