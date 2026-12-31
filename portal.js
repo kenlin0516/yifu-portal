@@ -2,6 +2,10 @@
 
 (()=>{
   const YIFU_TARGET='http://yifucar.ddns.net:3000';
+  if(/^#ready-[a-f0-9-]{36}$/.test(location.hash)){
+    document.body.textContent='連線成功，正在進入管理系統…';
+    return;
+  }
   const $=id=>document.getElementById(id);
   const form=$('loginForm'), role=$('role'), pwd=$('pwd'), login=$('btnLogin');
   const logout=$('btnLogout'), entry=$('gotoYifu'), badge=$('statusBadge'), msg=$('message'), toggle=$('togglePwd');
@@ -14,7 +18,9 @@
   const entryClickKey='yifu-portal-entry-click';
   const trustedMainOrigins=new Set([YIFU_TARGET,'http://127.0.0.1:3000','http://localhost:3000']);
   let logoutChannel;
-  let entryAllowedAt=0;
+  let entryAllowedAt=0, checking=false;
+  const notice=$('serverNotice'), retry=$('retryServer');
+  retry.onclick=()=>entry.click();
   let sessionGeneration=0;
   try{logoutChannel=new BroadcastChannel('yifu-portal-session');}catch{}
   let accounts=new Map();
@@ -75,7 +81,8 @@
     editor.setAdmin(menuReady&&state.ok&&state.role==='admin');
     badge.classList.toggle('signed',state.ok);
     badge.querySelector('span').textContent=state.ok?'已登入 · '+(state.role==='admin'?'管理員':accounts.get(state.account)?.label):'未登入';
-    entry.disabled=!state.ok;
+    entry.disabled=checking||!state.ok;
+    if(!state.ok) notice.hidden=true;
     logout.hidden=!state.ok;
     form.hidden=state.ok;
     $('entryHint').textContent=state.ok?'點擊入口，即可在新分頁開啟管理系統。':'登入後開啟系統（新分頁）';
@@ -221,7 +228,39 @@
       localStorage.setItem(entryClickKey,String(now+2000));
     }catch{}
     entryAllowedAt=now+2000;
-    window.open(url.href,'_blank','noopener,noreferrer');
+    const tab=window.open('about:blank','_blank');
+    if(!tab){
+      entryAllowedAt=0;
+      message('請允許此網站開啟新分頁，再點一次系統入口。',true);
+      return;
+    }
+    tab.opener=null;
+    const nonce=crypto.randomUUID();
+    const generation=sessionGeneration, token=current.token, account=current.account;
+    const until=Date.now()+6000;
+    notice.hidden=true;
+    checking=entry.disabled=true;
+    message('正在確認管理系統連線…');
+    const finish=(failed=false)=>{
+      clearInterval(timer);
+      checking=false;
+      entry.disabled=!current.ok;
+      message('');
+      notice.hidden=!failed||!current.ok;
+    };
+    const timer=setInterval(()=>{
+      if(generation!==sessionGeneration||!current.ok||token!==current.token||account!==current.account){
+        tab.close();finish();return;
+      }
+      if(tab.closed){finish(true);return;}
+      if(Date.now()>=until){tab.close();finish(true);return;}
+      try{
+        if(tab.location.origin!==location.origin||tab.location.hash!=='#ready-'+nonce) return;
+        tab.location.replace(url.href);
+        finish();
+      }catch{ /* The browser isolates the main site until it redirects back. */ }
+    },100);
+    tab.location.replace(YIFU_TARGET+'/portal/ready?id='+nonce);
   });
   window.addEventListener('focus',()=>{if(menuReady) refresh();});
   window.addEventListener('pageshow',event=>{if(event.persisted) refresh();});

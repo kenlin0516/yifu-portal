@@ -40,6 +40,11 @@
       <p class="message" id="message" role="status" aria-live="polite"></p>
       <button class="logout" id="retryMainLogout" type="button" hidden>前往主站完成登出</button>
       <div class="entry">
+        <div id="serverNotice" role="alert" hidden style="margin-bottom:14px;padding:16px;background:#321d20;border:1px solid #994650;border-radius:10px;color:#ffdad9">
+          <strong>伺服器異常，請聯繫管理員</strong>
+          <p style="margin:6px 0 12px">目前無法連上管理系統，請確認網路後再試。</p>
+          <button type="button" id="retryServer" style="padding:8px 16px;border:0;border-radius:6px;background:#ff963f;color:#131921;cursor:pointer">重新連線</button>
+        </div>
         <button class="enter" id="gotoYifu" type="button" disabled><span><small>系統入口</small><strong>益福汽車管理系統</strong></span><span class="arrow" aria-hidden="true">↗</span></button>
         <p class="entry-hint" id="entryHint">登入後開啟系統（新分頁）</p>
       </div>
@@ -83,6 +88,6 @@
 <script src="auth.js"></script>
 <script src="portal-password-check.js?v=frontend-check-2"></script>
 <script src="portal-accounts-editor.js?v=frontend-check-2"></script>
-<script src="portal.js?v=sync-logout-1"></script>
+<script src="portal.js?v=availability-1"></script>
 </body>
 </html>
