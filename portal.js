@@ -223,32 +223,49 @@
         return;
       }
       const generation=sessionGeneration;
-      const submittedAt=performance.now();
-      do{
-        await new Promise(resolve=>setTimeout(resolve,40));
+      if(refreshing) await refreshing;
+      if(generation!==sessionGeneration) return;
+      const start=performance.now();
+      const waitInput=()=>new Promise(resolve=>setTimeout(resolve,40));
+      // Keep the field editable while iOS commits autofill. Never try a different account.
+      let observed=pwd.value, changedAt=start, checked=null, result=null;
+      while(true){
+        await waitInput();
         if(generation!==sessionGeneration) return;
-        if(performance.now()-submittedAt>1500){
-          message('請完成密碼輸入後再按登入。',true);
+        const now=performance.now();
+        if(role.value!==selected || now-start>2600){
+          message('請確認登入身分及密碼後再按登入。',true);
           return;
         }
-      }while(composing || performance.now()-lastEdit<140 || performance.now()-submittedAt<80);
-      if(!pwd.value || role.value!==selected){
-        message('請確認登入身分及密碼。',true);
-        return;
+        if(observed!==pwd.value){observed=pwd.value;changedAt=now;}
+        if(composing || now-Math.max(lastEdit,changedAt)<120) continue;
+        if(!observed){message('請輸入密碼。',true);return;}
+        if(checked!==observed){
+          checked=observed;
+          result=await checkPassword(row,checked);
+          if(generation!==sessionGeneration){clearPortalSession();return;}
+          if(role.value!==selected || pwd.value!==checked || composing){
+            if(result.ok){Auth.logout();clearAccount();}
+            checked=null;
+            continue;
+          }
+          if(result.ok) break;
+        }
+        // Wait for a delayed replacement only on failure. Never retry an unchanged value.
+        if(performance.now()-start>=1200){
+          pwd.type='password';
+          toggle.textContent='顯示';
+          toggle.setAttribute('aria-pressed','false');
+          message(result.message||'登入失敗。',true);
+          pwd.focus();
+          pwd.select();
+          return;
+        }
       }
-      const secret=pwd.value;
-      pwd.readOnly=true;
+      pwd.value='';
       pwd.type='password';
       toggle.textContent='顯示';
       toggle.setAttribute('aria-pressed','false');
-      // getCurrent can clear an expired session. Finish it before issuing a new token.
-      if(refreshing) await refreshing;
-      if(generation!==sessionGeneration) return;
-      const result=await checkPassword(row,secret);
-      if(generation!==sessionGeneration){clearPortalSession();return;}
-      pwd.value='';
-      pwd.readOnly=false;
-      if(!result.ok){message(result.message||'登入失敗。',true);pwd.focus();return;}
       clearAccount();
       if(row) sessionStorage.setItem(accountKey,account);
       if(row?.entryVerifier) sessionStorage.setItem(verifierKey,stamp(row.entryVerifier));
@@ -263,7 +280,7 @@
       else message('登入驗證失敗，請再試一次。',true);
     }catch{
       message('登入失敗，請使用 HTTPS 網址並重試。',true);
-    }finally{pwd.readOnly=false;signingIn=role.disabled=login.disabled=false;}
+    }finally{signingIn=role.disabled=login.disabled=false;}
   });
   logout.addEventListener('click',broadcastLogout);
   entry.addEventListener('click',()=>{
