@@ -93,7 +93,7 @@
     badge.querySelector('span').textContent=state.ok?'已登入 · '+(state.role==='admin'?'管理員':accounts.get(state.account)?.label):'未登入';
     entry.disabled=checking||!state.ok;
     if(!state.ok) notice.hidden=true;
-    logout.hidden=!state.ok;
+    $('switchAccount').hidden=logout.hidden=!state.ok;
     form.hidden=state.ok;
     $('entryHint').textContent=state.ok?'點擊入口，即可在新分頁開啟管理系統。':'登入後開啟系統（新分頁）';
     $('loginTitle').textContent=state.ok?'登入成功':'歡迎回來';
@@ -226,6 +226,18 @@
     }catch{
       message('登入失敗，請使用 HTTPS 網址並重試。',true);
     }finally{signingIn=role.disabled=login.disabled=false;}
+  });
+  $('switchAccount').addEventListener('click',()=>{
+    broadcastLogout();
+    sessionStorage.removeItem(pendingLogoutKey);
+    retryLogout.hidden=true;
+    entryAllowedAt=0;
+    try{localStorage.removeItem(entryClickKey);}catch{}
+    pwd.type='password';
+    toggle.textContent='顯示';
+    toggle.setAttribute('aria-pressed','false');
+    message('請選擇帳號。主站會在你重新進入後切換身分。');
+    role.focus();
   });
   logout.addEventListener('click',goToMainLogout);
   retryLogout.addEventListener('click',goToMainLogout);
